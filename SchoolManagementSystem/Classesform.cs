@@ -13,10 +13,6 @@ namespace SchoolManagementSystem
         {
             InitializeComponent();
 
-            this.dgvClasses.CellClick += new DataGridViewCellEventHandler(this.dgvClasses_CellClick);
-            this.btnAdd.Click += new EventHandler(this.btnAdd_Click);
-            this.btnUpdate.Click += new EventHandler(this.btnUpdate_Click);
-            this.btnDelete.Click += new EventHandler(this.btnDelete_Click);
             this.txtSearch.TextChanged += new EventHandler(this.txtSearch_TextChanged);
         }
 
@@ -26,7 +22,7 @@ namespace SchoolManagementSystem
             LoadClasses();
         }
 
-        // Read classes from the database
+        // Read classes from the datab
         private void LoadClasses()
         {
             try

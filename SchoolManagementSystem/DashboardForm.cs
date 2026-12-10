@@ -11,6 +11,7 @@ namespace SchoolManagementSystem
         public bool LoggedOut { get; private set; }
 
         private Panel pnlPie = null!;
+        private ServerForm? serverForm;
         private int maleCount = 0;
         private int femaleCount = 0;
         private int presentToday = 0;
@@ -30,6 +31,7 @@ namespace SchoolManagementSystem
             currentRole = role;
             currentUsername = username;
 
+            AddExtraSidebarButtons();
             StyleSidebarButtons();
             ApplyRolePermissions();
 
@@ -49,6 +51,63 @@ namespace SchoolManagementSystem
             pnlPie.Paint += pnlPie_Paint;
         }
 
+        private Button btnReports = null!;
+        private Button btnServer = null!;
+
+        // Reports (multithreading) and Network Server buttons
+        private void AddExtraSidebarButtons()
+        {
+            btnReports = CreateSidebarButton("Reports", 388);
+            btnReports.Click += btnReports_Click;
+
+            btnServer = CreateSidebarButton("Network Server", 444);
+            btnServer.Click += btnServer_Click;
+
+            pnlSidebar.Controls.Add(btnReports);
+            pnlSidebar.Controls.Add(btnServer);
+        }
+
+        private Button CreateSidebarButton(string text, int top)
+        {
+            return new Button
+            {
+                Text = text,
+                Location = new Point(0, top),
+                Size = new Size(230, 50),
+                Font = new Font("Segoe UI", 10.8F),
+                ForeColor = Color.White,
+                TextAlign = ContentAlignment.MiddleLeft,
+                UseVisualStyleBackColor = true
+            };
+        }
+
+        private void btnReports_Click(object? sender, EventArgs e)
+        {
+            var reports = new ReportsForm();
+            reports.ShowDialog();
+        }
+
+        // The server window stays open (not modal) so the administrator can keep
+        // working while clients are connected.
+        private void btnServer_Click(object? sender, EventArgs e)
+        {
+            if (!IsAdmin())
+            {
+                MessageBox.Show("You do not have permission to access this page.");
+                return;
+            }
+
+            if (serverForm == null || serverForm.IsDisposed)
+            {
+                serverForm = new ServerForm();
+                serverForm.Show(this);
+            }
+            else
+            {
+                serverForm.BringToFront();
+            }
+        }
+
         private bool IsAdmin()
         {
             return string.Equals(
@@ -63,12 +122,16 @@ namespace SchoolManagementSystem
             {
                 btnTeachers.Visible = true;
                 btnUsers.Visible = true;
+                btnServer.Visible = true;
             }
             else
             {
                 btnTeachers.Visible = false;
                 btnUsers.Visible = false;
+                btnServer.Visible = false;
             }
+
+            btnReports.Visible = true;
 
             btnStudents.Visible = true;
             btnClasses.Visible = true;
@@ -85,6 +148,8 @@ namespace SchoolManagementSystem
                 btnClasses,
                 button1,
                 btnUsers,
+                btnReports,
+                btnServer,
                 btnLogout
             };
 
@@ -175,23 +240,39 @@ namespace SchoolManagementSystem
             RefreshDashboardData();
         }
 
-        private void RefreshDashboardData()
+        // The 7 database queries run on a background thread (Task.Run), so the
+        // dashboard never freezes; the labels are updated after "await" on the UI thread.
+        private async void RefreshDashboardData()
         {
             try
             {
-                lblStudentsCount.Text = StudentData.Count().ToString();
-                lblTeachersCount.Text = TeacherData.Count().ToString();
-                lblClassesCount.Text = ClassData.Count().ToString();
+                var stats = await Task.Run(() => (
+                    Students: StudentData.Count(),
+                    Teachers: TeacherData.Count(),
+                    Classes: ClassData.Count(),
+                    Male: StudentData.CountByGender("Male"),
+                    Female: StudentData.CountByGender("Female"),
+                    Present: AttendanceData.CountToday("Present"),
+                    Absent: AttendanceData.CountToday("Absent")));
 
-                maleCount = StudentData.CountByGender("Male");
-                femaleCount = StudentData.CountByGender("Female");
+                if (IsDisposed)
+                    return;
 
-                presentToday = AttendanceData.CountToday("Present");
-                absentToday = AttendanceData.CountToday("Absent");
+                lblStudentsCount.Text = stats.Students.ToString();
+                lblTeachersCount.Text = stats.Teachers.ToString();
+                lblClassesCount.Text = stats.Classes.ToString();
+
+                maleCount = stats.Male;
+                femaleCount = stats.Female;
+                presentToday = stats.Present;
+                absentToday = stats.Absent;
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Database error: " + ex.Message);
+                if (!IsDisposed)
+                    MessageBox.Show("Database error: " + ex.Message);
+
+                return;
             }
 
             lblAttendanceCount.Text =
