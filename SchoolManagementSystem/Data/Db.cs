@@ -121,6 +121,20 @@ CREATE TABLE dbo.Attendance(
     CONSTRAINT FK_Attendance_Students FOREIGN KEY (StudentID)
         REFERENCES dbo.Students(StudentID) ON DELETE CASCADE,
     CONSTRAINT UQ_Attendance UNIQUE (StudentID, AttendanceDate)
+);
+
+IF OBJECT_ID('dbo.StudentRequests','U') IS NULL
+CREATE TABLE dbo.StudentRequests(
+    RequestID   INT IDENTITY(1,1) PRIMARY KEY,
+    StudentID   NVARCHAR(20)  NOT NULL,
+    ClientName  NVARCHAR(50)  NOT NULL,
+    RequestText NVARCHAR(500) NOT NULL,
+    Status      NVARCHAR(20)  NOT NULL DEFAULT 'Pending'
+                CHECK (Status IN ('Pending','Approved','Rejected')),
+    AdminReply  NVARCHAR(500) NULL,
+    CreatedAt   DATETIME2     NOT NULL DEFAULT SYSDATETIME(),
+    CONSTRAINT FK_Requests_Students FOREIGN KEY (StudentID)
+        REFERENCES dbo.Students(StudentID) ON DELETE CASCADE
 );";
             Execute(schema);
 

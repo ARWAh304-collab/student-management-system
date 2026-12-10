@@ -64,6 +64,20 @@ namespace SchoolManagementSystem
             }
         }
 
+        // Total Present / Absent days of one student (used by the network server)
+        public static (int Present, int Absent) GetStudentSummary(string studentId)
+        {
+            DataTable t = Db.GetTable(
+                @"SELECT
+                    ISNULL(SUM(CASE WHEN Status='Present' THEN 1 ELSE 0 END), 0) AS Present,
+                    ISNULL(SUM(CASE WHEN Status='Absent'  THEN 1 ELSE 0 END), 0) AS Absent
+                  FROM Attendance WHERE StudentID=@id",
+                Db.P("@id", studentId));
+
+            return (Convert.ToInt32(t.Rows[0]["Present"]),
+                    Convert.ToInt32(t.Rows[0]["Absent"]));
+        }
+
         public static int CountToday(string status) =>
             Convert.ToInt32(Db.Scalar(
                 "SELECT COUNT(*) FROM Attendance WHERE AttendanceDate=@d AND Status=@s",

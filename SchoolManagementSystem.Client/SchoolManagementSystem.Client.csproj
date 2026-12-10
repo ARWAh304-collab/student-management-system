@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>SchoolManagementSystem.Client</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The message framing code is shared with the server (same file, no copy) -->
+    <Compile Include="..\SchoolManagementSystem\Network\NetProtocol.cs" Link="NetProtocol.cs" />
+  </ItemGroup>
+
+</Project>

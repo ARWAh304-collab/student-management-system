@@ -44,6 +44,18 @@ namespace SchoolManagementSystem
             return list;
         }
 
+        // Used by the network server to answer client requests
+        public static StudentInfo? GetById(string id)
+        {
+            foreach (StudentInfo s in GetAll())
+            {
+                if (s.ID == id)
+                    return s;
+            }
+
+            return null;
+        }
+
         public static bool Exists(string id) =>
             Convert.ToInt32(Db.Scalar("SELECT COUNT(*) FROM Students WHERE StudentID=@id",
                 Db.P("@id", id))) > 0;
